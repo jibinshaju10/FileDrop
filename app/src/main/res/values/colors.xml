@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#3D6FFF</color>
+
+    <color name="filedrop_primary">#3D6FFF</color>
+    <color name="filedrop_primary_dark">#5B8AFF</color>
+    <color name="filedrop_success">#22C55E</color>
+    <color name="filedrop_background_light">#F6F7F9</color>
+    <color name="filedrop_background_dark">#0F1117</color>
+    <color name="filedrop_surface_light">#FFFFFF</color>
+    <color name="filedrop_surface_dark">#1C1F2A</color>
+</resources>

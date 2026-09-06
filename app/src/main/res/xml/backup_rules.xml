@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- No app data needs backing up: shared files live in the user's own storage
+         and are re-picked each time; nothing persists across installs. -->
+</full-backup-content>
