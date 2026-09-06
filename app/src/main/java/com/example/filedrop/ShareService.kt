@@ -27,6 +27,8 @@ class ShareService : LifecycleService() {
 
     private var server: FileShareServer? = null
     private var countdownJob: Job? = null
+    private var currentToken: String? = null
+    private var currentPort: Int = DEFAULT_PORT
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -70,8 +72,9 @@ class ShareService : LifecycleService() {
         }
 
         server = newServer
-        val ip = NetworkUtils.getLocalIpAddress()
-        _serverUrl.value = if (ip != null) "http://$ip:$port/$token/" else null
+        currentToken = token
+        currentPort = port
+        updateServerUrl()
         _isRunning.value = true
         _remainingSeconds.value = timeoutMinutes * 60
         SharedFileStore.clearClients()
@@ -83,6 +86,10 @@ class ShareService : LifecycleService() {
             while (_remainingSeconds.value > 0) {
                 delay(1000)
                 _remainingSeconds.value = (_remainingSeconds.value - 1).coerceAtLeast(0)
+                // Re-check every tick: the server itself already listens on all interfaces,
+                // so if the user turns Wi-Fi/hotspot on (or off) mid-share, this picks the
+                // change up and updates (or clears) the URL shown, without restarting anything.
+                updateServerUrl()
                 val nm = getSystemService(NotificationManager::class.java)
                 nm?.notify(NOTIFICATION_ID, buildNotification(_remainingSeconds.value))
             }
@@ -90,11 +97,19 @@ class ShareService : LifecycleService() {
         }
     }
 
+    /** Refreshes [_serverUrl] from the current Wi-Fi/hotspot IP (never a mobile-data one). */
+    private fun updateServerUrl() {
+        val token = currentToken ?: return
+        val ip = NetworkUtils.getLocalIpAddress()
+        _serverUrl.value = if (ip != null) "http://$ip:$currentPort/$token/" else null
+    }
+
     private fun stopSharing() {
         countdownJob?.cancel()
         countdownJob = null
         server?.stop()
         server = null
+        currentToken = null
         _isRunning.value = false
         _serverUrl.value = null
         _remainingSeconds.value = 0
@@ -107,6 +122,7 @@ class ShareService : LifecycleService() {
         countdownJob?.cancel()
         server?.stop()
         server = null
+        currentToken = null
         _isRunning.value = false
         _serverUrl.value = null
         super.onDestroy()

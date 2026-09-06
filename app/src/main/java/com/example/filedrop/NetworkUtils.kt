@@ -9,33 +9,31 @@ import java.util.Collections
  * hotspot. We deliberately scan [NetworkInterface] rather than relying solely on
  * WifiManager.getConnectionInfo(), because when *this* phone is the hotspot, WifiManager
  * reports no "connection" at all — the IP only shows up on the ap/wlan interface.
+ *
+ * SECURITY: this must only ever return a Wi-Fi / hotspot / local-tether address. NanoHTTPD
+ * binds to all interfaces, so if the phone is on mobile data (no Wi-Fi, no hotspot), the only
+ * "non-loopback" interface up is the cellular one (rmnet*o turn on Wi-Fi/hotspot.
  */
 object NetworkUtils {
 
-    private val PREFERRED_INTERFACE_HINTS = listOf("wlan", "ap", "swlan", "softap", "rndis")
+    private val ALLOWED_INTERFACE_HINTS = listOf("wlan", "ap", "swlan", "softap", "rndis")
 
     fun getLocalIpAddress(): String? {
-        val candidates = mutableListOf<Pair<String, String>>() // interfaceName to address
         try {
             val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
             for (intf in interfaces) {
                 if (!intf.isUp || intf.isLoopback) continue
+                val name = intf.name.lowercase()
+                if (ALLOWED_INTERFACE_HINTS.none { hint -> name.contains(hint) }) continue
                 val addresses = Collections.list(intf.inetAddresses)
-                for (addr in addresses) {
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        candidates.add(intf.name.lowercase() to addr.hostAddress.orEmpty())
-                    }
-                }
+                val ipv4 = addresses.filterIsInstance<Inet4Address>().firstOrNull { !it.isLoopbackAddress }
+                val address = ipv4?.hostAddress
+                if (!address.isNullOrBlank()) return address
             }
         } catch (_: Exception) {
             return null
         }
-
-        // Prefer Wi-Fi / hotspot-shaped interface names; fall back to anything non-loopback.
-        val preferred = candidates.firstOrNull { (name, _) ->
-            PREFERRED_INTERFACE_HINTS.any { hint -> name.contains(hint) }
-        }
-        return (preferred ?: candidates.firstOrNull())?.second?.takeIf { it.isNotBlank() }
+        return null
     }
 
     fun isNetworkAvailable(): Boolean = getLocalIpAddress() != null

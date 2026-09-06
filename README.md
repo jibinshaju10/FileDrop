@@ -14,8 +14,13 @@ This repo implements **Phase 1, 2 and 3** of the plan:
   per-file download progress via `fetch` + `ReadableStream`, plus a "download all as .zip"
   endpoint.
 - Security: a random 8-character token in the URL path so guessing it isn't feasible, an
-  auto-stop timer (default 10 min) with a live notification countdown, and a warning banner
-  in the app if no Wi-Fi/hotspot IP can be found.
+  auto-stop timer (default 10 min) with a live notification countdown, and a share URL that
+  is only ever built from a Wi-Fi/hotspot/local-tether address — never from a mobile-data
+  interface, even though the embedded server listens on all interfaces (see
+  [NetworkUtils.kt](app/src/main/java/com/example/filedrop/NetworkUtils.kt)). If neither
+  Wi-Fi nor a hotspot is on, the sharing screen shows a warning with a **Turn on Hotspot**
+  button (jumps straight to tethering settings) and updates itself automatically once one
+  comes up — no need to restart sharing.
 
 Phase 4 (mDNS/NSD discovery, Wi-Fi Aware) is not implemented — it's genuinely optional/v2
 per the plan.

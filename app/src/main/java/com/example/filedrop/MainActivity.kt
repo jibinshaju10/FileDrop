@@ -469,6 +469,38 @@ private fun AnimatedFileRow(file: SharedFile, index: Int, onRemove: () -> Unit) 
     }
 }
 
+/**
+ * Jumps straight to the "Hotspot & tethering" settings screen so the user can turn on their
+ * personal hotspot without hunting through Settings. `ACTION_TETHER_SETTINGS` isn't a public
+ * SDK constant, but its action string is honored by AOSP and most OEM Settings apps; if a
+ * device doesn't handle it, fall back one step at a time to something that will.
+ */
+private fun openHotspotSettings(context: Context) {
+    val attempts = listOf(
+        "android.settings.TETHER_SETTINGS",
+        Settings.ACTION_WIRELESS_SETTINGS,
+        Settings.ACTION_WIFI_SETTINGS
+    )
+    for (action in attempts) {
+        try {
+            context.startActivity(Intent(action))
+            return
+        } catch (_: Exception) {
+            // Try the next, less-specific screen.
+        }
+    }
+}
+
+private fun openWifiSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        } catch (_: Exception) {}
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Screen: Sharing active
 // ---------------------------------------------------------------------------------------------
@@ -528,29 +560,35 @@ private fun SharingScreen(
             val context = LocalContext.current
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "No Wi-Fi or hotspot found. Turn on Wi-Fi or your personal hotspot so nearby devices can connect.",
+                    "No Wi-Fi found. Connect to a Wi-Fi network, or turn on your phone's " +
+                        "personal hotspot so nearby devices can connect to it instead. " +
+                        "FileDrop never shares over mobile data.",
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.error
                 )
                 Spacer(Modifier.height(16.dp))
                 Button(
-                    onClick = {
-                        try {
-                            val intent = Intent(Settings.ACTION_WIFI_SETTINGS)
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                            try {
-                                val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS)
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    },
+                    onClick = { openHotspotSettings(context) },
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Filled.Wifi, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Open Wi-Fi / Hotspot Settings")
+                    Text("Turn on Hotspot")
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { openWifiSettings(context) },
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Or connect to Wi-Fi instead")
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "This screen updates automatically once one of them is on.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
         }
 
