@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,7 +28,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,11 +78,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -379,10 +384,20 @@ private fun FilesSelectedScreen(
 private fun AnimatedFileRow(file: SharedFile, index: Int, onRemove: () -> Unit) {
     var visible by remember(file.id) { mutableStateOf(false) }
     var removing by remember(file.id) { mutableStateOf(false) }
+    val context = LocalContext.current
+    var thumbnailBitmap by remember(file.uri) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(file.id) {
         delay((index * 80L).coerceAtMost(480L))
         visible = true
+    }
+
+    LaunchedEffect(file.uri) {
+        if (file.mimeType.startsWith("image/")) {
+            thumbnailBitmap = withContext(Dispatchers.IO) {
+                Utils.loadThumbnail(context, file.uri, 200, 200)
+            }
+        }
     }
 
     AnimatedVisibility(
@@ -395,10 +410,37 @@ private fun AnimatedFileRow(file: SharedFile, index: Int, onRemove: () -> Unit) 
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(file.uri, file.mimeType)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Exception) {}
+                }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(Utils.fileIconFor(file.mimeType, file.name), fontSize = 24.sp)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center
+            ) {
+                val bmp = thumbnailBitmap
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = file.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(Utils.fileIconFor(file.mimeType, file.name), fontSize = 24.sp)
+                }
+            }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -483,11 +525,33 @@ private fun SharingScreen(
                 }
             }
         } else {
-            Text(
-                "No Wi-Fi or hotspot found. Turn on Wi-Fi or your personal hotspot so nearby devices can connect.",
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                color = MaterialTheme.colorScheme.error
-            )
+            val context = LocalContext.current
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "No Wi-Fi or hotspot found. Turn on Wi-Fi or your personal hotspot so nearby devices can connect.",
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        try {
+                            val intent = Intent(Settings.ACTION_WIFI_SETTINGS)
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS)
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Wifi, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Open Wi-Fi / Hotspot Settings")
+                }
+            }
         }
 
         Spacer(Modifier.height(28.dp))
