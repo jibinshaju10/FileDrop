@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -170,8 +170,8 @@ class ShareService : LifecycleService() {
     }
 
     companion object {
-        const val ACTION_START = "com.example.filedrop.action.START"
-        const val ACTION_STOP = "com.example.filedrop.action.STOP"
+        const val ACTION_START = "com.filedrop.action.START"
+        const val ACTION_STOP = "com.filedrop.action.STOP"
         const val EXTRA_TIMEOUT_MINUTES = "timeout_minutes"
         const val DEFAULT_TIMEOUT_MINUTES = 10
 

@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import android.content.Context
 import android.os.Build

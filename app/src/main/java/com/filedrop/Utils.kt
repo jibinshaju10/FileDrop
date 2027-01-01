@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,6 +7,9 @@ import android.net.Uri
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.pow
+
+/** Broad file categories. The app and the web page each map these to their own icon. */
+enum class FileKind { IMAGE, AUDIO, VIDEO, DOCUMENT, ARCHIVE, OTHER }
 
 /** Small formatting helpers shared by the Compose UI and the served web page. */
 object Utils {
@@ -23,16 +26,16 @@ object Utils {
         }
     }
 
-    fun fileIconFor(mimeType: String, name: String): String {
+    fun fileKindFor(mimeType: String, name: String): FileKind {
         val lower = name.lowercase()
         return when {
-            mimeType.startsWith("image/") -> "🖼" // 🖼
-            mimeType.startsWith("audio/") -> "🎵" // 🎵
-            mimeType.startsWith("video/") -> "🎬" // 🎬
-            mimeType == "application/pdf" || lower.endsWith(".pdf") -> "📄" // 📄
-            mimeType.contains("zip") || lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z") -> "🗜" // 🗜
-            mimeType.startsWith("text/") -> "📝" // 📝
-            else -> "📁" // 📁
+            mimeType.startsWith("image/") -> FileKind.IMAGE
+            mimeType.startsWith("audio/") -> FileKind.AUDIO
+            mimeType.startsWith("video/") -> FileKind.VIDEO
+            mimeType == "application/pdf" || lower.endsWith(".pdf") -> FileKind.DOCUMENT
+            mimeType.contains("zip") || lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z") -> FileKind.ARCHIVE
+            mimeType.startsWith("text/") -> FileKind.DOCUMENT
+            else -> FileKind.OTHER
         }
     }
 

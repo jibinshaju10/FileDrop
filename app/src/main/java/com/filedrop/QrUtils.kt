@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
@@ -17,11 +17,11 @@ object QrUtils {
             sizePx
         )
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)
-        for (x in 0 until sizePx) {
-            for (y in 0 until sizePx) {
-                bitmap.setPixel(x, y, if (matrix.get(x, y)) AndroidColor.BLACK else AndroidColor.WHITE)
-            }
+        // One bulk write: a setPixel() call per pixel takes seconds on slow devices.
+        val pixels = IntArray(sizePx * sizePx) { i ->
+            if (matrix.get(i % sizePx, i / sizePx)) AndroidColor.BLACK else AndroidColor.WHITE
         }
+        bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
         return bitmap
     }
 }

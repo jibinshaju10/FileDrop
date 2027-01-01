@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow

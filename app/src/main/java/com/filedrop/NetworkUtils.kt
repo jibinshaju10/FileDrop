@@ -1,4 +1,4 @@
-package com.example.filedrop
+package com.filedrop
 
 import java.net.Inet4Address
 import java.net.NetworkInterface
