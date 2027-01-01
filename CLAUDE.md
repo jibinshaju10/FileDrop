@@ -12,7 +12,7 @@ actually implemented vs. deferred (Phase 4 discovery is not implemented).
 
 ## Commands
 
-There is no test suite in this repo (no unit or instrumented tests exist yet).
+The only tests are JVM unit tests for the share-address selection (`NetworkUtilsTest`).
 
 ```bash
 # Build debug APK
@@ -20,6 +20,10 @@ There is no test suite in this repo (no unit or instrumented tests exist yet).
 
 # Install on a connected/attached physical device (emulators have no real Wi-Fi IP - see below)
 ./gradlew installDebug
+
+# Unit tests: all, or a single class
+./gradlew testDebugUnitTest
+./gradlew testDebugUnitTest --tests com.filedrop.NetworkUtilsTest
 
 # Lint
 ./gradlew lint
@@ -85,8 +89,9 @@ Key points that aren't obvious from any single file:
   `ShareService`, not calling into it directly. It retries on the next port (8080, 8081, …)
   up to 10 times if binding fails.
 - **The share URL must never use a mobile-data address.** NanoHTTPD listens on all
-  interfaces, so `NetworkUtils` only returns an IP from an allowlist of Wi-Fi/hotspot/tether
-  interface names. `serverUrl` is therefore null while sharing with no such network; the UI
+  interfaces, so `NetworkUtils` only returns a private IPv4 address, on an interface with a
+  known Wi-Fi/hotspot/tether name that Android doesn't report as mobile data or VPN. Hotspot
+  interface names vary by manufacturer; add new ones there, with a test. `serverUrl` is therefore null while sharing with no such network; the UI
   then shows a "turn on hotspot" warning. The service re-checks the IP every second, so the
   URL updates without restarting the share.
 - **The auto-stop timer lives in `ShareService`** as a coroutine counting down

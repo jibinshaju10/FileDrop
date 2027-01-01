@@ -100,7 +100,7 @@ class ShareService : LifecycleService() {
     /** Refreshes [_serverUrl] from the current Wi-Fi/hotspot IP (never a mobile-data one). */
     private fun updateServerUrl() {
         val token = currentToken ?: return
-        val ip = NetworkUtils.getLocalIpAddress()
+        val ip = NetworkUtils.getLocalIpAddress(this)
         _serverUrl.value = if (ip != null) "http://$ip:$currentPort/$token/" else null
     }
 
