@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.FileDrop" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/filedrop_background</item>
+    </style>
+</resources>

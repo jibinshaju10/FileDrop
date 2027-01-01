@@ -12,7 +12,7 @@ actually implemented vs. deferred (Phase 4 discovery is not implemented).
 
 ## Commands
 
-There is no test suite in this repo (no unit or instrumented tests exist yet).
+The only tests are JVM unit tests for the share-address selection (`NetworkUtilsTest`).
 
 ```bash
 # Build debug APK
@@ -21,26 +21,37 @@ There is no test suite in this repo (no unit or instrumented tests exist yet).
 # Install on a connected/attached physical device (emulators have no real Wi-Fi IP - see below)
 ./gradlew installDebug
 
+# Unit tests: all, or a single class
+./gradlew testDebugUnitTest
+./gradlew testDebugUnitTest --tests com.filedrop.NetworkUtilsTest
+
 # Lint
 ./gradlew lint
 
 # Clean
 ./gradlew clean
+
+# Play Store bundle (needs keystore.properties, see below)
+./gradlew bundleRelease
 ```
 
-On Windows use `gradlew.bat` instead of `./gradlew`.
+On Windows use `gradlew.bat` instead of `./gradlew`. If Gradle reports that `JAVA_HOME` is not
+set, point it at Android Studio's bundled JDK (usually
+`C:\Program Files\Android\Android Studio\jbr`).
+
+**Release signing** reads `storeFile`, `storePassword`, `keyAlias` and `keyPassword` from a
+gitignored `keystore.properties` in the repo root (`storeFile` resolves relative to `app/`).
+Without that file, release builds are left unsigned; debug builds don't need it.
 
 **Must run on a physical device**, not an emulator — `NetworkUtils` reads the device's real
 Wi-Fi/hotspot IP to build the share URL, which an emulator doesn't have.
 
-The Gradle wrapper jar (`gradle/wrapper/gradle-wrapper.jar`) is intentionally not committed
-as a binary; Android Studio regenerates it on first sync, or run
-`gradle wrapper --gradle-version 8.7` locally if invoking Gradle directly fails with a
-missing-wrapper error.
+The Gradle wrapper (9.6.0, with AGP 9.4.0) is committed, jar included. The
+`com.example.filedrop` package name and paths in PLAN.md are out of date; it is `com.filedrop`.
 
 ## Architecture
 
-Everything lives in `app/src/main/java/com/example/filedrop/` (flat package, no
+Everything lives in `app/src/main/java/com/filedrop/` (flat package, no
 sub-packages except `ui/theme/`). The core design is a **StateFlow-mediated pipeline**
 between three layers that don't otherwise call each other directly:
 
@@ -77,24 +88,30 @@ Key points that aren't obvious from any single file:
   socket survives screen-lock/backgrounding. Starting a share means sending an intent to
   `ShareService`, not calling into it directly. It retries on the next port (8080, 8081, …)
   up to 10 times if binding fails.
+- **The share URL must never use a mobile-data address.** NanoHTTPD listens on all
+  interfaces, so `NetworkUtils` only returns a private IPv4 address, on an interface with a
+  known Wi-Fi/hotspot/tether name that Android doesn't report as mobile data or VPN. Hotspot
+  interface names vary by manufacturer; add new ones there, with a test. `serverUrl` is therefore null while sharing with no such network; the UI
+  then shows a "turn on hotspot" warning. The service re-checks the IP every second, so the
+  URL updates without restarting the share.
 - **The auto-stop timer lives in `ShareService`** as a coroutine counting down
   `remainingSeconds`, driving both the live notification countdown text and the actual
   `stopSharing()` call at zero. Default is 10 minutes (`DEFAULT_TIMEOUT_MINUTES`).
 - **`WebUi.kt` generates the entire page served to the browser as one HTML string** —
   inline CSS/JS, dark-mode via `prefers-color-scheme`, no external requests. Per-file
-  download progress and the "download all" flow are implemented in that inlined JS using
-  `fetch` + `ReadableStream`, not by the Kotlin side. When changing the served page's
+  download progress is implemented in that inlined JS using `fetch` + `ReadableStream`, which
+  buffers the whole file in the browser as a Blob before saving. "Download all" is just a
+  plain link to the `download-all` route. When changing the served page's
   behavior, edit this file, not the Compose UI.
-- **File type emoji / size formatting is centralized in `Utils.kt`**, used by both the
-  Compose file list and (indirectly, via data passed to `WebUi`) the web page, so the two
-  UIs' file-type icons should be kept in sync there.
-- The Compose `ui/theme/` color scheme is intentionally kept visually consistent with the
-  web palette hardcoded in `WebUi.kt` (see the palette table in [PLAN.md](PLAN.md) section 8)
-  — a change to one should usually be mirrored in the other.
+- **File type detection / size formatting is centralized in `Utils.kt`**. `fileKindFor` returns
+  a `FileKind`, which `MainActivity.kt` maps to a Material icon and `WebUi.kt` to an inline SVG,
+  so a new kind needs an icon in both.
+- **`ui/theme/Color.kt` is the source of truth for the palette**, and the CSS variables in
+  `WebUi.kt` mirror it, so change both together. Text/background pairs are meant to meet WCAG AA.
+  The palette table in PLAN.md is the original one. "Success" green is the M3 tertiary role.
 
 ## Known placeholders (don't "fix" without being asked)
 
-- `com.example.filedrop` is a placeholder package/applicationId, not a real one.
 - The launcher icon is a minimal placeholder vector, not final art.
 - "Swipe to remove a file" from the plan was deliberately implemented as a plain ✕ button
   instead of `SwipeToDismissBox`, because that Material3 API has been unstable across

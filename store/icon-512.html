@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>FileDrop 512 icon</title></head>
+<body style="margin:0">
+<canvas id="c" width="512" height="512"></canvas>
+<textarea id="out" readonly style="width:100%;height:200px"></textarea>
+<script>
+  // Same arrow path as ic_launcher_foreground.xml, scaled from its 108-unit viewport to 512px.
+  const viewport = 108;
+  const size = 512;
+  const scale = size / viewport;
+  const points = [
+    [54, 28], [72, 50], [61, 50], [61, 80], [47, 80], [47, 50], [36, 50]
+  ].map(([x, y]) => [x * scale, y * scale]);
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  // Background: flat brand blue, full bleed (matches ic_launcher_background.xml #3D6FFF).
+  ctx.fillStyle = '#3D6FFF';
+  ctx.fillRect(0, 0, size, size);
+
+  // Foreground: white upward "send" arrow.
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i][0], points[i][1]);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  document.getElementById('out').value = canvas.toDataURL('image/png');
+</script>
+</body>
+</html>
