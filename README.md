@@ -1,7 +1,22 @@
 # FileDrop
 
-Send files from your Android phone to any nearby device. The receiver just opens a URL or
-scans a QR code in a browser: no app, no cloud, no cables, no accounts.
+**A free, open-source Android app for sending files to any nearby device over Wi-Fi.**
+
+FileDrop turns your phone into a temporary file server. The other device scans a QR code or
+opens a link and downloads in its browser: no app, no cloud, no cables, no accounts. It has no
+ads or tracking, and sharing works without an internet connection.
+
+Released under the [MIT License](LICENSE). [Contributions are welcome](#contributing).
+
+## Screenshots
+
+| Start | Pick files | Share | Dark mode |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/start.png" width="200" alt="Start screen with an Add files to share button"> | <img src="docs/screenshots/files.png" width="200" alt="List of three files ready to share"> | <img src="docs/screenshots/sharing.png" width="200" alt="Sharing screen with a QR code, link and countdown"> | <img src="docs/screenshots/sharing-dark.png" width="200" alt="Sharing screen in dark mode"> |
+
+What the other device sees in its browser (sample files):
+
+<img src="docs/screenshots/web-page.png" width="270" alt="Web page listing files, with one downloaded and one in progress">
 
 ## Features
 
@@ -105,7 +120,7 @@ planned swipe, because Material3's `SwipeToDismissBox` API has kept changing bet
 - Single-file downloads are held in the receiving browser's memory until they finish, so very
   large files may fail on devices with little memory.
 - The launcher icon is a placeholder, not final art.
-- There are no automated tests yet.
+- Automated tests only cover how the share address is chosen.
 
 ## Contributing
 
@@ -115,7 +130,7 @@ approach.
 
 Before opening a pull request:
 
-1. Run `./gradlew assembleDebug lint`.
+1. Run `./gradlew assembleDebug testDebugUnitTest lint`.
 2. Try the change on a physical device, downloading from a second device's browser.
 3. Say in the pull request what you changed and which devices you tested on.
 
